@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Koh-Lanta RH — L'Aventure des Compétences</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: #0e0905;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 40px;
+    font-family: 'Crimson Pro', Georgia, serif;
+  }
+
+  .game-wrap {
+    width: 100%;
+    max-width: 760px;
+    min-height: 600px;
+    background: linear-gradient(160deg, #1a0e05 0%, #2d1a08 40%, #1e3a1a 100%);
+    color: #f5e8d0;
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+  }
+
+  .stars {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 20% 15%, rgba(255,235,180,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,235,180,0.5) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 50% 5%, rgba(255,235,180,0.8) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 40%, rgba(255,235,180,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 30%, rgba(255,235,180,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 25%, rgba(255,235,180,0.5) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 70% 8%, rgba(255,235,180,0.7) 0%, transparent 100%),
+      radial-gradient(1px 1px at 15% 70%, rgba(255,235,180,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 3%, rgba(255,235,180,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 55%, rgba(255,235,180,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 80%, rgba(255,235,180,0.3) 0%, transparent 100%);
+    z-index: 0;
+  }
+
+  .screen { display: none; padding: 28px 32px; position: relative; z-index: 1; }
+  .screen.active { display: block; }
+
+  .title-font { font-family: 'Cinzel', serif; }
+
+  /* TOTEM BAR */
+  .totem-bar {
+    display: flex; gap: 6px; justify-content: center;
+    flex-wrap: wrap; margin: 12px 0;
+  }
+  .totem-piece {
+    width: 30px; height: 38px; border-radius: 5px;
+    background: rgba(255,255,255,0.10);
+    border: 1.5px solid rgba(255,200,80,0.25);
+    transition: all 0.5s ease;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+  }
+  .totem-piece.filled {
+    background: linear-gradient(180deg, #f5c842 0%, #c8860a 100%);
+    border-color: #f5c842;
+    box-shadow: 0 0 10px rgba(245,200,66,0.55);
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    background: linear-gradient(135deg, #c8860a, #f5c842);
+    color: #1a0e05;
+    border: none;
+    padding: 14px 36px;
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: transform 0.2s, opacity 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { transform: scale(1.04); opacity: 0.92; }
+
+  .answer-btn {
+    width: 100%;
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,200,80,0.3);
+    color: #f5e8d0;
+    padding: 15px 18px;
+    text-align: left;
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 17px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+    display: flex; gap: 12px; align-items: flex-start;
+    line-height: 1.5;
+  }
+  .answer-btn:hover:not(:disabled) {
+    background: rgba(245,200,66,0.15);
+    border-color: rgba(255,200,80,0.7);
+  }
+  .answer-btn.correct {
+    background: rgba(50,180,80,0.25);
+    border-color: #4caf6a;
+    color: #a8e6bc;
+  }
+  .answer-btn.wrong {
+    background: rgba(220,60,40,0.22);
+    border-color: #e05540;
+    color: #f4a49a;
+  }
+  .answer-btn:disabled { cursor: default; }
+
+  .letter-badge {
+    background: rgba(245,200,66,0.2);
+    border: 1px solid rgba(245,200,66,0.5);
+    color: #f5c842;
+    width: 26px; height: 26px; min-width: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+    font-family: 'Cinzel', serif;
+    margin-top: 1px;
+  }
+
+  /* FEEDBACK */
+  .feedback-box {
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-top: 16px;
+    display: none;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .feedback-box.show { display: block; }
+  .feedback-box.success { background: rgba(50,180,80,0.15); border: 1.5px solid rgba(76,175,106,0.5); }
+  .feedback-box.fail { background: rgba(220,60,40,0.15); border: 1.5px solid rgba(224,85,64,0.5); }
+  .feedback-msg { font-style: italic; font-size: 18px; color: #f5c842; margin-bottom: 10px; font-weight: 600; }
+  .feedback-expl { color: #f0dfc0; }
+
+  /* PROGRESS */
+  .progress-info {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+    font-size: 13px; color: rgba(245,224,180,0.7);
+    font-family: 'Cinzel', serif; letter-spacing: 0.5px;
+  }
+
+  .episode-tag {
+    background: rgba(245,200,66,0.15);
+    border: 1px solid rgba(245,200,66,0.4);
+    color: #f5c842;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'Cinzel', serif;
+    letter-spacing: 1px;
+    display: inline-block;
+    margin-bottom: 10px;
+  }
+
+  .q-text {
+    font-size: 20px; line-height: 1.55;
+    color: #f5e8d0;
+    margin: 14px 0 22px;
+    font-weight: 600;
+  }
+
+  .flame {
+    font-size: 36px;
+    display: inline-block;
+    animation: flicker 1.8s ease-in-out infinite alternate;
+  }
+  @keyframes flicker {
+    0% { transform: scaleY(1) rotate(-2deg); }
+    100% { transform: scaleY(1.12) rotate(2deg); }
+  }
+
+  .divider { height: 1px; background: rgba(245,200,66,0.2); margin: 18px 0; }
+
+  .score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; }
+  .score-card {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(245,200,66,0.3);
+    border-radius: 10px; padding: 14px 10px; text-align: center;
+  }
+  .score-num { font-family: 'Cinzel', serif; font-size: 22px; color: #f5c842; }
+  .score-lbl { font-size: 12px; color: rgba(245,224,180,0.6); margin-top: 4px; }
+
+  .skill-list { list-style: none; padding: 0; }
+  .skill-list li {
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; gap: 10px; align-items: flex-start;
+    font-size: 16px; color: #e8d5b0; line-height: 1.5;
+  }
+  .skill-list li::before { content: "✦"; color: #f5c842; font-size: 11px; margin-top: 5px; flex-shrink: 0; }
+
+  .totem-final { font-size: 90px; text-align: center; padding: 10px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+  h1.big { font-size: clamp(24px, 5vw, 38px); line-height: 1.2; color: #f5c842; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+  h2.section { font-size: 15px; color: #f5c842; margin-bottom: 14px; letter-spacing: 1px; }
+  p.lead { font-size: 17px; line-height: 1.7; color: #e8d5b0; }
+
+  .rules-item { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
+  .rules-num {
+    background: rgba(245,200,66,0.2); border: 1.5px solid rgba(245,200,66,0.5);
+    color: #f5c842; font-family: 'Cinzel', serif; font-size: 14px;
+    width: 32px; height: 32px; min-width: 32px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  }
+
+  .epreuves-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; }
+  .ep-item {
+    background: rgba(255,255,255,0.06); border-radius: 7px;
+    padding: 10px 12px; font-size: 14px; color: #e8d5b0;
+  }
+
+  .intro-ambiance {
+    background: rgba(245,200,66,0.07);
+    border-left: 3px solid rgba(245,200,66,0.5);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px; margin: 16px 0;
+    font-style: italic; font-size: 17px; color: rgba(245,200,66,0.85); line-height: 1.7;
+  }
+
+  .tribu-card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(245,200,66,0.25);
+    border-radius: 10px; padding: 16px 18px; margin-bottom: 20px;
+  }
+  .tribu-card h3 { font-family: 'Cinzel', serif; font-size: 14px; color: #f5c842; margin-bottom: 8px; letter-spacing: 1px; }
+
+  .subtitle {
+    font-family: 'Cinzel', serif; font-size: 13px;
+    color: rgba(245,200,66,0.7); letter-spacing: 3px; margin-bottom: 16px;
+  }
+
+  .final-quote {
+    background: rgba(245,200,66,0.07);
+    border-left: 3px solid rgba(245,200,66,0.5);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px; margin: 16px 0;
+    font-style: italic; font-size: 18px; color: rgba(245,200,66,0.9); line-height: 1.7;
+  }
+
+  @media (max-width: 600px) {
+    .screen { padding: 20px 18px; }
+    .epreuves-grid { grid-template-columns: 1fr; }
+    .score-grid { grid-template-columns: 1fr; }
+    .answer-btn { font-size: 15px; }
+    .q-text { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game-wrap">
+  <div class="stars"></div>
+
+  <!-- ═══════════════════════════════ ÉCRAN 1 — INTRO ═══════════════════════════════ -->
+  <div class="screen active" id="s-intro">
+    <div style="text-align:center; padding: 10px 0 20px;">
+      <div class="flame">🔥</div>
+      <h1 class="big title-font" style="margin: 10px 0 6px;">KOH-LANTA RH</h1>
+      <div class="subtitle">L'AVENTURE DES COMPÉTENCES</div>
+      <span class="episode-tag">SAISON GEPP — TRIBU PIXEL FACTORY</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="intro-ambiance">
+      « Quelque part dans la jungle RH, au cœur d'une entreprise en pleine transformation numérique, une tribu d'aventuriers intrépides s'apprête à relever l'épreuve ultime… Le Totem de l'Employabilité attend d'être reconstitué. Saurez-vous survivre à la jungle des compétences ? »
+    </div>
+
+    <div class="tribu-card">
+      <h3>🏝 LA TRIBU PIXEL FACTORY</h3>
+      <p class="lead">Vous faites partie de la <strong style="color:#f5c842;">tribu Pixel Factory</strong> — une équipe de futurs Chargés RH déterminés à maîtriser les mystères de la GEPP, de la cartographie des emplois, du développement des compétences et de la gestion des parcours professionnels.</p>
+    </div>
+
+    <p class="lead" style="margin-bottom: 14px;">
+      Votre mission : traverser <strong style="color:#f5c842;">10 épreuves RH</strong> pour reconstituer le légendaire <strong style="color:#f5c842;">Totem de l'Employabilité</strong>, artefact sacré qui garantit l'avenir des talents et la survie de l'organisation.
+    </p>
+    <p class="lead" style="margin-bottom: 24px; font-style:italic; color: rgba(245,200,66,0.85);">
+      Chaque bonne réponse vous rapporte un fragment du totem. Dix réponses justes et l'aventure est gagnée. Réfléchissez avant de voter — la tribu compte sur vous !
+    </p>
+
+    <div style="text-align:center;">
+      <button class="btn-primary" onclick="showScreen('s-rules')">⚔ REJOINDRE LA TRIBU</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ ÉCRAN 2 — RÈGLES ═══════════════════════════════ -->
+  <div class="screen" id="s-rules">
+    <div style="text-align:center; margin-bottom: 20px;">
+      <div style="font-size:40px;">🏝</div>
+      <h1 class="big title-font" style="font-size:24px; margin: 8px 0 4px;">Le Conseil des Règles</h1>
+      <div class="subtitle" style="font-size:12px;">AVANT DE PLONGER DANS L'AVENTURE</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h2 class="section title-font">🎯 OBJECTIF</h2>
+    <p class="lead" style="margin-bottom:20px;">Reconstituer le <strong style="color:#f5c842;">Totem de l'Employabilité</strong> en 10 épreuves avant la fin de l'aventure.</p>
+
+    <h2 class="section title-font">📜 LES RÈGLES DU JEU</h2>
+    <div class="rules-item"><div class="rules-num">1</div><p class="lead">Chaque épreuve est une question à choix unique avec 4 propositions.</p></div>
+    <div class="rules-item"><div class="rules-num">2</div><p class="lead">Chaque bonne réponse rapporte <strong style="color:#f5c842;">1 fragment du Totem de l'Employabilité</strong>.</p></div>
+    <div class="rules-item"><div class="rules-num">3</div><p class="lead">Après chaque réponse, une explication pédagogique détaillée est révélée.</p></div>
+    <div class="rules-item"><div class="rules-num">4</div><p class="lead">Les épreuves sont progressives : notions de base → analyse RH → mises en situation.</p></div>
+    <div class="rules-item"><div class="rules-num">5</div><p class="lead">Votre score final révèle si vous avez survécu à la jungle RH et mérité le titre de CRH.</p></div>
+
+    <div class="divider"></div>
+
+    <h2 class="section title-font">🗿 LES 10 ÉPREUVES</h2>
+    <div class="epreuves-grid">
+      <div class="ep-item">🗺 1. La Carte du Territoire</div>
+      <div class="ep-item">💧 2. La Source des Savoirs</div>
+      <div class="ep-item">⚡ 3. Le Fleuve du Potentiel</div>
+      <div class="ep-item">🌿 4. La Jungle des Compétences</div>
+      <div class="ep-item">🌉 5. Le Pont de la Mobilité</div>
+      <div class="ep-item">🔮 6. Le Conseil des Talents</div>
+      <div class="ep-item">🏆 7. L'Épreuve du Totem</div>
+      <div class="ep-item">🔥 8. La Tribu en Danger</div>
+      <div class="ep-item">🌟 9. Le Feu de Camp RH</div>
+      <div class="ep-item">🗿 10. La Victoire des Talents</div>
+    </div>
+
+    <div style="text-align:center;">
+      <button class="btn-primary" onclick="startGame()">🔥 COMMENCER L'AVENTURE</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ ÉCRAN 3 — QUESTION ═══════════════════════════════ -->
+  <div class="screen" id="s-question">
+    <div class="progress-info">
+      <span id="ep-name" class="episode-tag" style="margin-bottom:0; font-size:11px;"></span>
+      <span id="q-counter" style="color:rgba(245,200,66,0.7);"></span>
+    </div>
+
+    <div class="totem-bar" id="totem-top"></div>
+    <div style="text-align:center; font-size:11px; color:rgba(245,200,66,0.5); font-family:'Cinzel',serif; letter-spacing:1px; margin-bottom:4px;">TOTEM DE L'EMPLOYABILITÉ</div>
+
+    <div class="divider"></div>
+
+    <p class="q-text" id="q-text"></p>
+    <div id="answers"></div>
+
+    <div class="feedback-box" id="feedback">
+      <div class="feedback-msg" id="fb-msg"></div>
+      <div class="feedback-expl" id="fb-expl"></div>
+    </div>
+
+    <div style="text-align:right; margin-top:18px;">
+      <button class="btn-primary" id="btn-next" style="display:none;" onclick="nextQuestion()">Épreuve suivante →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ ÉCRAN 4 — VICTOIRE ═══════════════════════════════ -->
+  <div class="screen" id="s-victory">
+    <div style="text-align:center; padding-bottom: 10px;">
+      <div class="totem-final">🗿</div>
+      <h1 class="big title-font" style="font-size:clamp(22px,4vw,32px); margin: 8px 0 6px;">TOTEM RECONSTITUÉ !</h1>
+      <div class="subtitle">L'AVENTURE EST GAGNÉE — TRIBU PIXEL FACTORY</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="score-grid" id="final-scores"></div>
+
+    <div class="divider"></div>
+
+    <h2 class="section title-font">🎓 COMPÉTENCES ACQUISES AU COURS DE L'AVENTURE</h2>
+    <ul class="skill-list">
+      <li>Maîtrise de la démarche GEPP et de ses enjeux stratégiques</li>
+      <li>Lecture et utilisation de la cartographie des emplois (métiers sensibles, stratégiques, émergents)</li>
+      <li>Identification et distinction du potentiel versus la performance</li>
+      <li>Connaissance des compétences transférables et des aires de mobilité</li>
+      <li>Conduite et exploitation des entretiens RH (annuel d'évaluation et professionnel)</li>
+      <li>Préparation et animation d'une People Review / comité carrière</li>
+      <li>Construction d'un Plan de Développement des Compétences (PDC)</li>
+      <li>Conception de parcours d'accompagnement et de mobilité interne</li>
+      <li>Développement de l'employabilité des collaborateurs dans une logique GEPP</li>
+    </ul>
+
+    <div class="divider"></div>
+
+    <div class="final-quote" id="final-quote"></div>
+
+    <p class="lead" style="text-align:center; font-size:15px; color:rgba(245,224,180,0.6); margin: 16px 0 24px;">
+      « La GEPP, c'est l'art de préparer l'entreprise et ses talents à naviguer dans un monde en perpétuel mouvement. En tant que CRH, vous en êtes le gardien. L'aventure ne fait que commencer. »
+    </p>
+
+    <div style="text-align:center;">
+      <button class="btn-primary" onclick="restartGame()">🔄 REJOUER L'AVENTURE</button>
+    </div>
+  </div>
+
+</div><!-- fin game-wrap -->
+
+<script>
+const EPISODES = [
+  "Épreuve 1 — La Carte du Territoire",
+  "Épreuve 2 — La Source des Savoirs",
+  "Épreuve 3 — Le Fleuve du Potentiel",
+  "Épreuve 4 — La Jungle des Compétences",
+  "Épreuve 5 — Le Pont de la Mobilité",
+  "Épreuve 6 — Le Conseil des Talents",
+  "Épreuve 7 — L'Épreuve du Totem",
+  "Épreuve 8 — La Tribu en Danger",
+  "Épreuve 9 — Le Feu de Camp RH",
+  "Épreuve 10 — La Victoire des Talents"
+];
+
+const TOTEM_SYMBOLS = ['🗺','💧','⚡','🌿','🌉','🔮','🏆','🔥','🌟','🗿'];
+
+const QUESTIONS = [
+  {
+    q: "Qu'est-ce que la GEPP (Gestion des Emplois et des Parcours Professionnels) ?",
+    answers: [
+      "Un outil de gestion administrative des contrats de travail",
+      "Une démarche d'anticipation des évolutions des emplois et des compétences pour sécuriser les parcours professionnels",
+      "Un dispositif légal obligatoire uniquement pour les entreprises de plus de 5 000 salariés",
+      "Un entretien annuel obligatoire entre le salarié et son responsable RH"
+    ],
+    correct: 1,
+    win: "🔥 Bravo, aventurier ! Vous maîtrisez les fondamentaux de la GEPP ! Un premier fragment du totem est en votre possession !",
+    fail: "😤 La tribu est déçue… Mais l'aventure n'est pas terminée ! Retenez bien la bonne réponse pour la suite.",
+    expl: "La GEPP est une démarche prospective et stratégique qui permet à l'entreprise d'anticiper les évolutions des emplois, des compétences et des effectifs. Elle vise à sécuriser les parcours professionnels des salariés tout en répondant aux besoins futurs de l'organisation. Instaurée par la loi Avenir professionnel de 2018, elle s'inscrit dans une logique de parcours et non plus de simple gestion de postes."
+  },
+  {
+    q: "À quoi sert la cartographie des emplois dans une démarche GEPP ?",
+    answers: [
+      "À établir la liste des salariés absents au cours de l'année",
+      "À visualiser l'ensemble des métiers de l'entreprise et identifier les métiers sensibles, stratégiques ou en évolution",
+      "À calculer le budget de formation annuel de l'entreprise",
+      "À remplacer l'organigramme hiérarchique de l'entreprise"
+    ],
+    correct: 1,
+    win: "🌴 Excellent ! La carte du territoire n'a plus de secrets pour vous ! Un nouveau fragment conquis !",
+    fail: "🌊 Vous avez perdu pied dans la boue… Revenez aux fondamentaux de la GEPP !",
+    expl: "La cartographie des emplois est un outil essentiel de la GEPP. Elle permet de recenser et de classer l'ensemble des métiers de l'entreprise en catégories : métiers stables, métiers sensibles (menacés ou en déclin), métiers stratégiques (essentiels à la performance), métiers en tension (difficiles à recruter) et métiers émergents (nouveaux besoins). Elle est la base du diagnostic RH et des plans d'action."
+  },
+  {
+    q: "Comment distingue-t-on le potentiel de la performance d'un collaborateur ?",
+    answers: [
+      "La performance mesure l'ancienneté, le potentiel mesure le diplôme obtenu",
+      "La performance évalue les résultats actuels sur le poste, le potentiel évalue la capacité à évoluer vers de nouvelles responsabilités",
+      "Le potentiel et la performance sont deux synonymes utilisés dans les entretiens annuels",
+      "La performance se mesure en heures de formation, le potentiel se mesure en niveau de salaire"
+    ],
+    correct: 1,
+    win: "⚡ Superbe traversée du fleuve du potentiel ! La distinction est parfaitement maîtrisée ! Totem +1 !",
+    fail: "🐊 Attention au crocodile des approximations ! Cette confusion est fréquente — retenez bien la différence.",
+    expl: "La distinction est fondamentale en RH : la PERFORMANCE mesure ce que le collaborateur fait aujourd'hui (résultats obtenus, objectifs atteints, qualité du travail en cours). Le POTENTIEL mesure ce qu'il pourrait accomplir demain (capacité d'apprentissage, adaptabilité, autonomie, leadership, coopération). Un collaborateur peut être très performant sans potentiel d'évolution identifié, et inversement. Les deux dimensions se croisent notamment lors des People Reviews."
+  },
+  {
+    q: "Quelles sont les compétences dites « transférables » ?",
+    answers: [
+      "Des compétences techniques ultra-spécialisées liées à un seul poste ou secteur d'activité",
+      "Des compétences acquises dans un contexte et mobilisables dans un autre (organisation, communication, gestion de projet…)",
+      "Des compétences obtenues uniquement par des formations certifiantes reconnues par l'État",
+      "Des compétences réservées aux cadres et aux managers dans les grandes entreprises"
+    ],
+    correct: 1,
+    win: "🎯 Vous avez traversé la jungle des compétences avec brio ! Ces savoirs-là, vous les avez vraiment !",
+    fail: "🌿 Perdu dans la jungle… Les compétences transférables sont pourtant partout autour de vous !",
+    expl: "Les compétences transférables sont des compétences génériques, non liées à un métier ou secteur spécifique, que l'on peut mobiliser dans des contextes très différents. Exemples : la communication orale, la gestion du stress, l'organisation, le travail en équipe, la résolution de problèmes, la conduite de projet, la pédagogie. Elles sont essentielles pour favoriser la mobilité interne et les reconversions professionnelles dans une démarche GEPP."
+  },
+  {
+    q: "Qu'est-ce que les aires de mobilité dans la GEPP ?",
+    answers: [
+      "Les zones géographiques dans lesquelles un salarié accepte de travailler selon sa clause de mobilité",
+      "Les passerelles possibles entre différents métiers en fonction des compétences communes et transférables",
+      "Les périodes de l'année pendant lesquelles les mutations internes sont autorisées par la DRH",
+      "Les échelons hiérarchiques qu'un salarié peut gravir au cours de sa carrière"
+    ],
+    correct: 1,
+    win: "🌉 Magnifique traversée du pont de la mobilité ! Vous savez ouvrir des passerelles entre les métiers !",
+    fail: "🏔 Le chemin de la mobilité était semé d'embûches… Cette notion est clé pour le CRH !",
+    expl: "Les aires de mobilité définissent les passerelles métiers possibles au sein ou entre familles professionnelles. Elles s'appuient sur l'analyse des compétences communes et transférables pour identifier quels métiers sont accessibles depuis un poste donné. Par exemple : un comptable peut évoluer vers un poste de contrôleur de gestion ou d'analyste RH si ses compétences s'y prêtent. Elles permettent au CRH de proposer des mobilités réalistes et d'anticiper les reconversions internes."
+  },
+  {
+    q: "Quel est l'objectif principal d'une People Review ?",
+    answers: [
+      "Remplacer les entretiens annuels d'évaluation des salariés par un bilan collectif",
+      "Analyser collectivement les performances, potentiels et besoins de développement des collaborateurs pour préparer les décisions RH",
+      "Évaluer uniquement les cadres dirigeants lors des comités de direction trimestriels",
+      "Distribuer les primes annuelles en fonction des résultats individuels et des classements"
+    ],
+    correct: 1,
+    win: "🔮 Le Conseil des Talents vous acclame ! Vous maîtrisez les outils RH les plus avancés !",
+    fail: "🗳 Le conseil a voté contre vous… Mais pas d'élimination ! La People Review mérite qu'on s'y attarde.",
+    expl: "La People Review est une réunion réunissant RH, managers et parfois la direction. Elle vise à croiser les regards sur les collaborateurs : analyser leurs performances ET leurs potentiels, identifier les talents à développer, détecter les risques (turnover, désengagement, surcharge), préparer les successions sur les postes clés, et construire des plans de développement individualisés. Elle est au cœur de la démarche GEPP car elle permet de relier les besoins de l'entreprise aux aspirations individuelles."
+  },
+  {
+    q: "Quelle est la différence entre l'entretien annuel d'évaluation et l'entretien de parcours professionnel ?",
+    answers: [
+      "Il n'existe aucune différence : ce sont deux noms pour le même dispositif obligatoire",
+      "L'entretien annuel évalue la performance sur l'année écoulée ; l'entretien professionnel est centré sur le projet d'évolution et les besoins de développement du salarié",
+      "L'entretien professionnel est réservé aux salariés en reconversion, l'entretien annuel concerne tous les salariés",
+      "L'entretien annuel est obligatoire tous les ans, l'entretien de parcours professionnel est optionnel"
+    ],
+    correct: 1,
+    win: "🏆 Formidable ! Vous distinguez parfaitement ces deux outils essentiels du CRH ! Le totem prend forme !",
+    fail: "💧 La confusion entre ces deux entretiens est fréquente… mais dangereuse pour un futur CRH !",
+    expl: "L'ENTRETIEN ANNUEL D'ÉVALUATION est orienté performance : il fait le bilan de l'année écoulée (objectifs atteints, points forts, axes d'amélioration) et fixe les objectifs de la période suivante. Il n'est pas obligatoire légalement mais est très répandu. L'ENTRETIEN PROFESSIONNEL (ex-entretien de parcours) est obligatoire tous les 2 ans et porte sur les perspectives d'évolution du salarié, ses souhaits de formation, sa mobilité, et son projet professionnel. Les deux sont complémentaires et alimentent la GEPP."
+  },
+  {
+    q: "Mise en situation : Sophie, assistante RH depuis 3 ans, souhaite évoluer vers un poste de chargée de recrutement. Elle est très organisée et à l'aise en communication. Quelle démarche adoptez-vous en tant que CRH ?",
+    answers: [
+      "Lui refuser la mobilité car elle n'a pas de diplôme spécialisé en recrutement",
+      "Analyser ses compétences transférables, construire un plan d'accompagnement (formation, tutorat, projet transverse) et intégrer son projet à la GEPP",
+      "La muter immédiatement sur le poste sans accompagnement particulier ni période de transition",
+      "Attendre la prochaine People Review pour évoquer ce sujet avec sa direction, sans rien faire entre-temps"
+    ],
+    correct: 1,
+    win: "🔥 Excellente réaction face au défi ! La tribu est sauvée et Sophie aussi ! Fragment conquis !",
+    fail: "⚠️ La tribu était en danger et vous n'avez pas su réagir… Une bonne démarche CRH, c'est anticiper et accompagner !",
+    expl: "Face à un projet de mobilité, le CRH doit d'abord analyser les compétences transférables (ici : organisation, communication, connaissance des processus RH). Il construit ensuite un plan d'accompagnement sur mesure combinant : formation (techniques de sourcing, entretien de recrutement), tutorat par un recruteur expérimenté, participation à des missions transverses en recrutement. Ce projet doit être formalisé dans l'entretien professionnel, intégré à la GEPP et inscrit au PDC de l'entreprise."
+  },
+  {
+    q: "Dans le cadre du Plan de Développement des Compétences (PDC), quelle affirmation est correcte ?",
+    answers: [
+      "Le PDC ne peut financer que des formations diplômantes ou certifiantes enregistrées au RNCP",
+      "Le PDC est élaboré par l'employeur et regroupe l'ensemble des actions de formation destinées à développer les compétences des salariés en lien avec la stratégie de l'entreprise",
+      "Le PDC remplace le Compte Personnel de Formation (CPF) depuis la réforme de 2018",
+      "Le PDC est obligatoire uniquement dans les entreprises de plus de 250 salariés"
+    ],
+    correct: 1,
+    win: "🌟 Brillant ! Vous maîtrisez les dispositifs de formation ! Le totem est presque complet !",
+    fail: "📚 Le PDC est un outil central du CRH — retournez au feu de camp pour bien réviser !",
+    expl: "Le Plan de Développement des Compétences (PDC, anciennement plan de formation) est à l'initiative exclusive de l'EMPLOYEUR. Il regroupe toutes les actions de formation mises en place pour développer les compétences des salariés en lien avec les besoins stratégiques de l'entreprise. Il peut inclure des formations, bilans de compétences, VAE, actions de tutorat, e-learning, etc. Il est distinct du CPF (Compte Personnel de Formation) qui relève de l'initiative du SALARIÉ. Le PDC est le lien concret entre la GEPP et le développement des compétences."
+  },
+  {
+    q: "Mise en situation finale : L'entreprise Pixel Factory traverse une transformation numérique profonde. Plusieurs métiers évoluent fortement et 3 postes risquent de disparaître dans 2 ans. En tant que CRH, quelle approche GEPP proposez-vous ?",
+    answers: [
+      "Attendre les départs naturels pour réduire les effectifs sans intervention particulière",
+      "Réaliser une cartographie des emplois, identifier les compétences transférables des salariés concernés, anticiper les mobilités internes, construire des parcours d'accompagnement et intégrer ces actions au PDC",
+      "Lancer immédiatement un plan de licenciements économiques pour les postes menacés",
+      "Proposer uniquement des formations techniques ponctuelles aux salariés concernés, sans démarche globale"
+    ],
+    correct: 1,
+    win: "🗿 TRIBU PIXEL FACTORY — VOUS AVEZ RECONSTITUÉ LE TOTEM ! L'aventure RH est gagnée ! Vous méritez le titre de CRH !",
+    fail: "😮 Si proche du but ! La GEPP, c'est anticiper et accompagner — jamais subir ni réagir seul !",
+    expl: "Face à une transformation, l'approche GEPP est globale et proactive : 1) Cartographier les emplois pour identifier métiers menacés et émergents. 2) Analyser les compétences transférables des salariés concernés. 3) Construire des aires de mobilité vers les nouveaux métiers. 4) Proposer des parcours d'accompagnement (formation, tutorat, coaching, mobilité interne). 5) Inscrire toutes ces actions dans le PDC. 6) Informer et consulter les représentants du personnel. 7) Assurer le suivi individuel via les entretiens professionnels et les People Reviews. C'est la mission centrale du CRH."
+  }
+];
+
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildTotemBar(containerId, filled) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const d = document.createElement('div');
+    d.className = 'totem-piece' + (i < filled ? ' filled' : '');
+    d.innerHTML = i < filled ? TOTEM_SYMBOLS[i] : '';
+    c.appendChild(d);
+  }
+}
+
+function startGame() {
+  currentQ = 0;
+  score = 0;
+  showScreen('s-question');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = QUESTIONS[currentQ];
+  document.getElementById('ep-name').textContent = EPISODES[currentQ];
+  document.getElementById('q-counter').textContent = 'Question ' + (currentQ + 1) + ' / 10';
+  document.getElementById('q-text').textContent = q.q;
+  buildTotemBar('totem-top', score);
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const ans = document.getElementById('answers');
+  ans.innerHTML = '';
+  q.answers.forEach(function(a, i) {
+    const b = document.createElement('button');
+    b.className = 'answer-btn';
+    b.innerHTML = '<span class="letter-badge">' + letters[i] + '</span><span>' + a + '</span>';
+    b.onclick = function() { selectAnswer(i); };
+    ans.appendChild(b);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback-box';
+  document.getElementById('btn-next').style.display = 'none';
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[currentQ];
+  const btns = document.querySelectorAll('.answer-btn');
+  btns.forEach(function(b, i) {
+    b.disabled = true;
+    if (i === q.correct) b.classList.add('correct');
+    else if (i === idx && idx !== q.correct) b.classList.add('wrong');
+  });
+  const isCorrect = idx === q.correct;
+  if (isCorrect) score++;
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback-box show ' + (isCorrect ? 'success' : 'fail');
+  document.getElementById('fb-msg').textContent = isCorrect ? q.win : q.fail;
+  document.getElementById('fb-expl').textContent = '📖 ' + q.expl;
+  document.getElementById('btn-next').style.display = 'inline-block';
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showVictory();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showVictory() {
+  showScreen('s-victory');
+  const pct = Math.round((score / 10) * 100);
+  let verdict, quote;
+  if (score === 10) {
+    verdict = 'Score parfait ! 🏆';
+    quote = '🌟 « Vous avez survécu à toutes les épreuves, traversé la jungle RH et reconstitué le Totem dans son intégralité. La tribu Pixel Factory vous sacre Chargé RH de l\'Aventure ! Vous êtes prêt(e) pour le Titre Professionnel. »';
+  } else if (score >= 8) {
+    verdict = 'Excellent aventurier !';
+    quote = '🔥 « Vous avez prouvé votre valeur face à la tribu. Quelques épreuves vous ont résisté, mais l\'essentiel est maîtrisé. Continuez à forger vos compétences RH — vous êtes sur la bonne voie ! »';
+  } else if (score >= 6) {
+    verdict = 'Bon parcours !';
+    quote = '🌊 « L\'aventure vous a mis(e) à l\'épreuve. Certaines notions restent à consolider. Retournez au feu de camp pour approfondir les points manquants avant l\'examen ! »';
+  } else {
+    verdict = 'À consolider';
+    quote = '🌿 « La tribu a traversé de rudes épreuves. Plusieurs notions fondamentales méritent une révision approfondie. L\'aventure recommence — ne lâchez pas ! »';
+  }
+
+  document.getElementById('final-scores').innerHTML =
+    '<div class="score-card"><div class="score-num">' + score + '/10</div><div class="score-lbl">Fragments du Totem</div></div>' +
+    '<div class="score-card"><div class="score-num">' + pct + '%</div><div class="score-lbl">Taux de réussite</div></div>' +
+    '<div class="score-card"><div class="score-num" style="font-size:16px; padding-top:4px;">' + verdict + '</div><div class="score-lbl">Verdict de la tribu</div></div>';
+
+  document.getElementById('final-quote').textContent = quote;
+}
+
+function restartGame() {
+  startGame();
+}
+</script>
+</body>
+</html>
